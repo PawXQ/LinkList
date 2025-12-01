@@ -31,22 +31,10 @@ namespace Dictionary
             doubleADictionary.Remove("Z");
 
 
-
             foreach (var item in doubleADictionary)
             {
                 Console.WriteLine($"key:{item.Key},value:{item.Value}");
             }
-
-            Dictionary<string, int> keyValuePairs = new Dictionary<string, int>();
-
-            foreach (var item in keyValuePairs)
-            {
-                Console.WriteLine($"key:{item.Key},value:{item.Value}");
-            }
-
-            //int[] ints = new int[4] { 4, 3, 2, 1 };
-
-            //foreach (int i in ints) { Console.WriteLine(i); }
 
             Console.ReadKey();
         }
