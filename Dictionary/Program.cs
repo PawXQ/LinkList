@@ -23,12 +23,12 @@ namespace Dictionary
             doubleADictionary.Add("J", 100);
 
 
-            doubleADictionary.Remove("C");
-            doubleADictionary["I"] = 400;
-            doubleADictionary["F"] = 200;
-            doubleADictionary["Z"] = 300;
-            doubleADictionary.Remove("B");
-            doubleADictionary.Remove("Z");
+            //doubleADictionary.Remove("D");
+            //doubleADictionary["I"] = 400;
+            //doubleADictionary["F"] = 200;
+            //doubleADictionary["Z"] = 300;
+            //doubleADictionary.Remove("B");
+            //doubleADictionary.Remove("Z");
 
 
             foreach (var item in doubleADictionary)

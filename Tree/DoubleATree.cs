@@ -153,6 +153,25 @@ namespace Tree
             }
         }
 
+        public IEnumerable<Node> BFS2(Node node)
+        {
+            Queue<Node> queue = new Queue<Node>();
+            queue.Enqueue(node);
+
+            while (queue.Count > 0)
+            {
+                Node currentNode = queue.Dequeue();
+
+                if (currentNode.Left != null)
+                    queue.Enqueue(currentNode.Left);
+                if (currentNode.Right != null)
+                    queue.Enqueue(currentNode.Right);
+
+                yield return currentNode;
+            }
+            yield return null;
+        }
+
         public IEnumerator GetEnumerator()
         {
             //return new DFS_Enumerator(this);

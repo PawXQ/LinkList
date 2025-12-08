@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace Dictionary
 {
@@ -12,6 +13,7 @@ namespace Dictionary
         public Entry<TKey, TValue>[] buckets = new Entry<TKey, TValue>[4];
 
         public int Count = 0;
+        private int _extendCount;
 
         public TValue this[TKey key]
         {
@@ -21,12 +23,12 @@ namespace Dictionary
             }
             set
             {
-                if (SetEntry(key) == null)
+                if (GetEntry(key) == null)
                 {
                     Add(key, value);
                     return;
                 }
-                SetEntry(key).Value = value;
+                GetEntry(key).Value = value;
             }
         }
 
@@ -37,45 +39,39 @@ namespace Dictionary
             foreach (Entry<TKey, TValue> e in this.buckets)
             {
                 if (e == null) continue;
-                int num = e.Key.GetHashCode() & 0x7FFFFFFF;
-                int num2 = num % newBuckets.Length;
 
-                Entry<TKey, TValue> entry = new Entry<TKey, TValue>
+                foreach (Entry<TKey, TValue> entry in ExtendBFS(e))
                 {
-                    hashCode = num,
-                    Key = e.Key,
-                    Value = e.Value,
-                    next = null,
-                };
+                    if (entry == null) continue;
 
-                if (newBuckets[num2] == null) newBuckets[num2] = entry;
-                else
-                {
-                    AddEntry(newBuckets[num2], entry);
-                }
+                    int num = e.Key.GetHashCode() & 0x7FFFFFFF;
+                    int num2 = num % newBuckets.Length;
 
-                while (e.next != null)
-                {
-                    num = e.Key.GetHashCode() & 0x7FFFFFFF;
-                    num2 = num % newBuckets.Length;
+                    Entry<TKey, TValue> headEntry = newBuckets[num2];
 
-                    entry = new Entry<TKey, TValue>
-                    {
-                        hashCode = num,
-                        Key = e.Key,
-                        Value = e.Value,
-                        next = null,
-                    };
-
-                    if (newBuckets[num2] == null) newBuckets[num2] = entry;
-                    else
-                    {
-                        AddEntry(newBuckets[num2], entry);
-                    }
+                    newBuckets[num2] = AddRecursive(entry: headEntry, key: entry.Key, value: entry.Value);
                 }
             }
 
             this.buckets = newBuckets;
+        }
+
+        public IEnumerable<Entry<TKey, TValue>> ExtendBFS(Entry<TKey, TValue> entry)
+        {
+            Queue<Entry<TKey, TValue>> queue = new Queue<Entry<TKey, TValue>>();
+            queue.Enqueue(entry);
+
+            while (queue.Count > 0)
+            {
+                Entry<TKey, TValue> currentEntry = queue.Dequeue();
+
+                if (currentEntry.Left != null) queue.Enqueue(currentEntry.Left);
+                if (currentEntry.Right != null) queue.Enqueue(currentEntry.Right);
+
+                yield return currentEntry;
+            }
+
+            yield return default;
         }
 
         public void Add(TKey key, TValue value)
@@ -83,55 +79,71 @@ namespace Dictionary
             int num = key.GetHashCode() & 0x7FFFFFFF;
             int num2 = num % buckets.Length;
 
-            Entry<TKey, TValue> entry = new Entry<TKey, TValue>
-            {
-                hashCode = num,
-                Key = key,
-                Value = value,
-                next = null,
-            };
+            Entry<TKey, TValue> entry = buckets[num2];
 
-            if (buckets[num2] == null) buckets[num2] = entry;
-            else
-            {
-                AddEntry(buckets[num2], entry);
-            }
+            buckets[num2] = AddRecursive(entry: entry, key: key, value: value);
+
             this.Count++;
 
             int currentBucketLenth = this.buckets.Length;
             if (((double)Count / currentBucketLenth) > 0.72) { extendBucket(currentBucketLenth); return; }
         }
 
-        private void AddEntry(Entry<TKey, TValue> entry, Entry<TKey, TValue> addEntry)
+        private Entry<TKey, TValue> AddRecursive(Entry<TKey, TValue> entry, TKey key, TValue value)
         {
-            while (entry.next != null) entry = entry.next;
-            entry.next = addEntry;
+            int num = key.GetHashCode() & 0x7FFFFFFF;
+
+            if (entry == null) { return new Entry<TKey, TValue>(hashCode: num, key: key, value: value); }
+
+            if (entry.hashCode > num) { entry.Left = AddRecursive(entry.Left, key: key, value: value); }
+            else if (entry.hashCode < num) { entry.Right = AddRecursive(entry.Right, key: key, value: value); }
+            else if (entry.hashCode == num) { entry.Right = AddRecursive(entry.Right, key: key, value: value); }
+            return entry;
         }
 
-        public void Remove(string key)
+        public void Remove(TKey key)
         {
             int num = key.GetHashCode() & 0x7FFFFFFF;
             int num2 = num % buckets.Length;
 
             if (buckets[num2] == null) throw new KeyNotFoundException("Key not found");
 
-            Entry<TKey, TValue> headEntry = buckets[num2];
-            if (headEntry.Key.Equals(key)) { buckets[num2] = headEntry.next; this.Count--; return; }
+            Entry<TKey, TValue> entry = buckets[num2];
 
-            Entry<TKey, TValue> previousEntry = FindPreviosEntry(headEntry, key);
+            buckets[num2] = RemoveNode(entry, key);
 
-            previousEntry.next = previousEntry.next.next;
             this.Count--;
         }
 
-        private Entry<TKey, TValue> FindPreviosEntry(Entry<TKey, TValue> entry, string key)
+        public Entry<TKey, TValue> RemoveNode(Entry<TKey, TValue> entry, TKey key)
         {
-            if (entry.next == null) throw new KeyNotFoundException("Key not found");
-            while (!entry.next.Key.Equals(key))
+            int num = key.GetHashCode() & 0x7FFFFFFF;
+
+            if (entry == null) return null;
+
+            if (num > entry.hashCode) entry.Right = RemoveNode(entry.Right, key);
+            else if (num < entry.hashCode) entry.Left = RemoveNode(entry.Left, key);
+            else
             {
-                entry = entry.next;
-                if (entry.next == null) throw new KeyNotFoundException("Key not found");
+                if (entry.Right == null)
+                    return entry.Left;
+                if (entry.Left == null)
+                    return entry.Right;
+
+                Entry<TKey, TValue> minLeftOfRightEntry = minLeftOfRight(entry.Right);
+                minLeftOfRightEntry.Left = entry.Left;
+                entry = minLeftOfRightEntry;
+                entry.Right = RemoveNode(entry.Right, minLeftOfRightEntry.Key);
             }
+
+            return entry;
+        }
+
+        public Entry<TKey, TValue> minLeftOfRight(Entry<TKey, TValue> entry)
+        {
+            if (entry.Left == null) return entry;
+
+            while (entry.Left != null) { entry = entry.Left; }
 
             return entry;
         }
@@ -147,34 +159,19 @@ namespace Dictionary
 
             if (entry.Key.Equals(key)) return entry;
 
-            while (!entry.Key.Equals(key))
+            Queue<Entry<TKey, TValue>> queue = new Queue<Entry<TKey, TValue>>();
+            queue.Enqueue(entry);
+            while (queue.Count > 0)
             {
-                if (entry.next == null) throw new KeyNotFoundException("Key not found");
-                entry = entry.next;
+                Entry<TKey, TValue> currentEntry = queue.Dequeue();
+                if (currentEntry.Key.Equals(key)) return currentEntry;
+
+                if (currentEntry.Left != null) queue.Enqueue(currentEntry.Left);
+                if (currentEntry.Right != null) queue.Enqueue(currentEntry.Right);
             }
 
-            return entry;
+            return default;
         }
-        private Entry<TKey, TValue> SetEntry(TKey key)
-        {
-            int num = key.GetHashCode() & 0x7FFFFFFF;
-            int num2 = num % buckets.Length;
-
-            if (buckets[num2] == null) return null;
-
-            Entry<TKey, TValue> entry = buckets[num2];
-
-            if (entry.Key.Equals(key)) return entry;
-
-            while (!entry.Key.Equals(key))
-            {
-                if (entry.next == null) return null;
-                entry = entry.next;
-            }
-
-            return entry;
-        }
-
 
         public IEnumerator<KeyValuePair<TKey, TValue>> GetEnumerator()
         {

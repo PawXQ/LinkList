@@ -4,76 +4,32 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace Dictionary
 {
     internal class DoubleAEnumerator<TKey, TValue> : IEnumerator<KeyValuePair<TKey, TValue>>
     {
         public DoubleADictionary<TKey, TValue> _doubleADictionary = null;
-        private int index = -1;
+        private int _bucketIndex = 0;
+        private Queue<Entry<TKey, TValue>> _queue = new Queue<Entry<TKey, TValue>>();
+        private Entry<TKey, TValue> _entry = null;
 
         object IEnumerator.Current => throw new NotImplementedException();
-        //public object Current
-        //{
-        //    get
-        //    {
-        //        int _count = -1;
-        //        while (_count < this._doubleADictionary.Count)
-        //        {
-        //            foreach (Entry headEntry in this._doubleADictionary.buckets)
-        //            {
-        //                if (headEntry == null) continue;
-        //                _count++;
-        //                if (_count == index) { return headEntry; }
-        //                var entry = headEntry;
-        //                while (entry.next != null)
-        //                {
-        //                    _count++;
-        //                    entry = entry.next;
-        //                    if (_count == index)
-        //                    {
-        //                        return entry;
-        //                    }
-        //                }
-        //            }
-        //        }
-        //        return null;
-        //    }
-        //}
 
         public KeyValuePair<TKey, TValue> Current
         {
             get
             {
-                //KeyValuePair<TKey, TValue> keyValuePair = new KeyValuePair<TKey, TValue>();
+                this._entry = this._queue.Dequeue();
+                KeyValuePair<TKey, TValue> keyValuePair = new KeyValuePair<TKey, TValue>(_entry.Key, _entry.Value);
 
-                int _count = -1;
-                while (_count < this._doubleADictionary.Count)
-                {
-                    foreach (Entry<TKey, TValue> headEntry in this._doubleADictionary.buckets)
-                    {
-                        if (headEntry == null) continue;
-                        _count++;
-                        if (_count == index)
-                        {
-                            KeyValuePair<TKey, TValue> keyValuePair = new KeyValuePair<TKey, TValue>(headEntry.Key, headEntry.Value);
+                if (_entry.Left != null) _queue.Enqueue(_entry.Left);
+                if (_entry.Right != null) _queue.Enqueue(_entry.Right);
 
-                            return keyValuePair;
-                        }
-                        var entry = headEntry;
-                        while (entry.next != null)
-                        {
-                            _count++;
-                            entry = entry.next;
-                            if (_count == index)
-                            {
-                                KeyValuePair<TKey, TValue> keyValuePair = new KeyValuePair<TKey, TValue>(entry.Key, entry.Value);
-                                return keyValuePair;
-                            }
-                        }
-                    }
-                }
-                return default;
+                if (this._queue.Count == 0) this._bucketIndex++;
+
+                return keyValuePair;
             }
         }
 
@@ -81,11 +37,29 @@ namespace Dictionary
         {
             this._doubleADictionary = doubleADictionary;
         }
+
         public bool MoveNext()
         {
-            this.index++;
+            if (_queue.Count != 0) return true;
 
-            return index >= _doubleADictionary.Count ? false : true;
+            Entry<TKey, TValue> bucket = GetEntry();
+            if (bucket == null) return false;
+
+            this._queue.Enqueue(bucket);
+
+            return this._queue.Count > 0 ? true : false;
+        }
+
+        private Entry<TKey, TValue> GetEntry()
+        {
+            while (_bucketIndex < this._doubleADictionary.buckets.Length && this._doubleADictionary.buckets[_bucketIndex] == null)
+            {
+                _bucketIndex++;
+            }
+
+            if (this._bucketIndex >= this._doubleADictionary.buckets.Length) return default;
+
+            return this._doubleADictionary.buckets[_bucketIndex];
         }
 
         public void Reset()
@@ -98,3 +72,4 @@ namespace Dictionary
         }
     }
 }
+

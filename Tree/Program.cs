@@ -24,13 +24,13 @@ namespace Tree
 
             //Console.WriteLine(doubleATree[3]); // 1
 
-            //doubleATree.Remove(13);
+            doubleATree.Remove(10);
             //doubleATree.Remove(2);
 
-            foreach (int number in doubleATree)
-            {
-                Console.WriteLine(number);
-            }
+            //foreach (int number in doubleATree)
+            //{
+            //    Console.WriteLine(number);
+            //}
 
             //IEnumerator enumerator = doubleATree.GetEnumerator();
             //while (enumerator.MoveNext())
@@ -43,6 +43,17 @@ namespace Tree
 
 
             //doubleATree.DFS(doubleATree.head);
+
+
+            //int num = 0;
+            //while (num < doubleATree.Count)
+            //{
+            //    Console.WriteLine(doubleATree.BFS2(doubleATree.head, num).Data);
+            //    num++;
+            //}
+
+            foreach (Node a in doubleATree.BFS2(doubleATree.head)) { Console.WriteLine(a.Data); }
+
             //doubleATree.BFS(doubleATree.head);
 
 

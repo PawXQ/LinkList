@@ -10,10 +10,21 @@ namespace Dictionary
     {
         public int hashCode;
 
-        public Entry<TKey, TValue> next;
+        public Entry<TKey, TValue> Right;
+
+        public Entry<TKey, TValue> Left;
 
         public TKey Key;
 
         public TValue Value;
+
+        public Entry(int hashCode, TKey key, TValue value)
+        {
+            this.hashCode = hashCode;
+            Right = null;
+            Left = null;
+            Key = key;
+            Value = value;
+        }
     }
 }

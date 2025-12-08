@@ -44,6 +44,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="DoubleADictionary.cs" />
+    <Compile Include="DoubleAEnumerator2.cs" />
     <Compile Include="DoubleAEnumerator.cs" />
     <Compile Include="Entry.cs" />
     <Compile Include="Program.cs" />
